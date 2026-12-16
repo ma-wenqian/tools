@@ -61,17 +61,23 @@
     transition:box-shadow .15s,transform .08s}
   #pw:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
   #pw:active{transform:scale(.995)}
+  #pw .pw-val{transition:filter .18s ease}
+  .card.masked #pw .pw-val,.card.masked .alt-pw{filter:blur(7px);user-select:none}
   .n{color:var(--num)} .s{color:var(--sym)}
 
   .bar{display:flex;gap:10px;align-items:center;margin:15px 0 4px;flex-wrap:wrap}
   .btn{border-radius:999px;padding:9px 20px;font-weight:600;border:1px solid transparent;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
     transition:background .15s,border-color .15s,transform .08s}
+  .btn svg{width:15px;height:15px;flex:none}
   .btn:active{transform:scale(.98)}
   #copy{background:var(--accent);color:#fff;min-width:104px}
   #copy:hover{background:var(--accent-hover)}
   #copy.ok{background:var(--accent-hover)}
-  #regen{background:var(--card);color:var(--fg);border-color:var(--line)}
-  #regen:hover{border-color:var(--mut)}
+  #regen,#mask{background:var(--card);color:var(--fg);border-color:var(--line)}
+  #regen:hover,#mask:hover{border-color:var(--mut)}
+  #mask{padding:9px 15px}
+  #mask[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
   .info{margin-left:auto;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
 
   .meter{height:5px;border-radius:99px;background:var(--chip);overflow:hidden;margin:12px 0 6px}
@@ -121,7 +127,7 @@
     transition:border-color .15s,background .15s}
   .alt:last-child{margin-bottom:0}
   .alt:hover{border-color:var(--accent);background:var(--accent-soft)}
-  .alt-pw{font:15px/1.4 ui-monospace,"SF Mono",Consolas,monospace;word-break:break-all;min-width:0}
+  .alt-pw{font:15px/1.4 ui-monospace,"SF Mono",Consolas,monospace;word-break:break-all;min-width:0;transition:filter .18s ease}
   .alt-tag{font-size:12px;color:var(--mut);white-space:nowrap;flex:none}
   .alt .n{color:#1d7fd1}.alt .s{color:#d97706}
   @media (prefers-color-scheme:dark){.alt .n{color:var(--num)}.alt .s{color:var(--sym)}}
@@ -163,11 +169,12 @@
     </div>
   </header>
 
-  <section class="card">
-    <button id="pw" type="button"></button>
+  <section class="card" id="card">
+    <button id="pw" type="button"><span class="pw-val" id="pwVal"></span></button>
     <div class="bar">
       <button class="btn" id="copy" type="button">复制密码</button>
       <button class="btn" id="regen" type="button">换一个</button>
+      <button class="btn" id="mask" type="button" aria-pressed="false"></button>
       <span class="info" id="info"></span>
     </div>
     <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
@@ -225,6 +232,8 @@
       copyShort: '复制',
       selectHint: '已选中，按 Ctrl+C',
       regen: '换一个',
+      hide: '隐藏',
+      show: '显示',
       preset: '预设',
       pIcloud: 'iCloud 式',
       pMix16: '16 位',
@@ -259,6 +268,8 @@
       copyShort: '複製',
       selectHint: '已選取，按 Ctrl+C',
       regen: '換一個',
+      hide: '隱藏',
+      show: '顯示',
       preset: '預設',
       pIcloud: 'iCloud 式',
       pMix16: '16 位',
@@ -293,6 +304,8 @@
       copyShort: 'Copy',
       selectHint: 'Selected — press Ctrl+C',
       regen: 'Regenerate',
+      hide: 'Hide',
+      show: 'Show',
       preset: 'Preset',
       pIcloud: 'iCloud',
       pMix16: '16 chars',
@@ -350,14 +363,24 @@
     alnum16: {ic:false, len:16, l:1,u:1,d:1,s:0, amb:1, each:1},
     pin6:    {ic:false, len:6,  l:0,u:0,d:1,s:0, amb:0, each:0},
   };
-  let preset = 'icloud', icloud = true, main = '', currentAlts = [], currentBits = 0, currentLen = 20, hasErrEmpty = false;
+  let preset = 'icloud', icloud = true, masked = false, main = '', currentAlts = [], currentBits = 0, currentLen = 20, hasErrEmpty = false;
+  try { masked = localStorage.getItem('pw_mask') === '1'; } catch (e) {}
   let timer = null;
 
-  const pwEl = $('pw'), copyEl = $('copy'), regenEl = $('regen'), info = $('info'), alts = $('alts'), meterFill = $('meterFill');
+  const cardEl = $('card'), pwEl = $('pw'), pwVal = $('pwVal'), copyEl = $('copy'), regenEl = $('regen'), maskEl = $('mask'), info = $('info'), alts = $('alts'), meterFill = $('meterFill');
   const range = $('lenRange'), num = $('lenNum'), sym = $('sym');
   const cL = $('cLower'), cU = $('cUpper'), cD = $('cDigit'), cS = $('cSym'), cA = $('cNoAmb'), cE = $('cEach');
   const tabs = [...document.querySelectorAll('[data-p]')];
   const langBtns = [...document.querySelectorAll('[data-lang]')];
+
+  const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 20C7 20 2.73 16.89 1 12a11.8 11.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c5 0 9.27 3.11 11 8a11.8 11.8 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+  const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+  function renderMask() {
+    cardEl.classList.toggle('masked', masked);
+    maskEl.setAttribute('aria-pressed', masked ? 'true' : 'false');
+    maskEl.innerHTML = (masked ? EYE_ON : EYE_OFF) + '<span>' + (masked ? T().show : T().hide) + '</span>';
+  }
 
   function renderInfo() {
     const t = T();
@@ -380,6 +403,7 @@
     if (!copyEl.classList.contains('ok')) copyEl.textContent = t.copy;
     else copyEl.textContent = t.copied;
     regenEl.textContent = t.regen;
+    renderMask();
     $('tPreset').textContent = t.preset;
     document.querySelector('[data-p="icloud"]').textContent = t.pIcloud;
     document.querySelector('[data-p="mix16"]').textContent = t.pMix16;
@@ -518,7 +542,7 @@
     if (!main) return;
     clearTimeout(timer);
     if (await copy(main)) { copyEl.textContent = T().copied; copyEl.classList.add('ok'); }
-    else { selectAll(pwEl); copyEl.textContent = T().selectHint; }
+    else { selectAll(pwVal); copyEl.textContent = T().selectHint; }
     timer = setTimeout(() => { copyEl.textContent = T().copy; copyEl.classList.remove('ok'); }, 1500);
   }
 
@@ -548,7 +572,7 @@
     }
     main = list[0];
     currentAlts = list.slice(1);
-    paint(pwEl, main);
+    paint(pwVal, main);
     renderInfo();
     meterFill.style.width = Math.min(100, currentBits / 1.28) + '%';
     meterFill.className = currentBits < 45 ? 'bad' : (currentBits < 70 ? 'warn' : '');
@@ -597,9 +621,16 @@
   cA.onchange = () => { if (!icloud) preset = ''; generate(); };
   cE.onchange = () => { custom(); generate(); };
 
+  function toggleMask() {
+    masked = !masked;
+    try { localStorage.setItem('pw_mask', masked ? '1' : '0'); } catch (e) {}
+    renderMask();
+  }
+
   copyEl.onclick = copyMain;
   pwEl.onclick = copyMain;
   regenEl.onclick = generate;
+  maskEl.onclick = toggleMask;
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const el = document.activeElement;
@@ -607,6 +638,7 @@
     const k = e.key.toLowerCase();
     if (k === 'r') { e.preventDefault(); generate(); }
     else if (k === 'c' && !String(getSelection())) { e.preventDefault(); copyMain(); }
+    else if (k === 'h') { e.preventDefault(); toggleMask(); }
   });
 
   applyLang(lang, false);
