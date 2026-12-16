@@ -7,10 +7,17 @@ Hosted copy / 在线版本: <https://tools.vnkma.com/>
 
 | Tool | What it does |
 | --- | --- |
+| [`pw/`](pw/) | Client-side password generator (iCloud 6-6-6, 16/20-char mixed, PIN). Uses Web Crypto API, zero outbound requests, zh-Hans/zh-Hant/EN. |
 | [`ip/`](ip/) | Which exit IP / country does *this network* use to reach Claude, ChatGPT and Cloudflare? Browser page + a shell script for servers. |
 | [`ai-motd/`](ai-motd/) | SSH login banner on Debian/Ubuntu: are Claude / OpenAI reachable from this server, and through which exit? |
 
 ---
+
+## `pw/` — password generator / 密码生成
+
+**How it works.** Generates passwords entirely in the browser using `crypto.getRandomValues()` with rejection sampling (no modulo bias) and exact entropy calculation. Built-in `Content-Security-Policy: default-src 'none'` blocks all outbound network requests. Never stores generated passwords (only optionally remembers the UI language choice in `localStorage`).
+
+**Browser:** open <https://tools.vnkma.com/pw/> (or open `pw/index.html` directly offline). Supports iCloud-style `xxxxxx-xxxxxx-xxxxxx`, 16/20-char mixed, alphanumeric-only, PIN, custom length/charsets, and `简 / 繁 / EN` language switching.
 
 ## `ip/` — exit check / 出口检测
 

@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>密码生成</title>
+<style>
+  :root{
+    --bg:#edf1f5; --card:#ffffff; --fg:#16222e; --mut:#68798a; --line:#dde5ec;
+    --accent:#0b7a6e; --accent-hover:#09665c; --accent-soft:#e0f2ef;
+    --warn:#d97706; --bad:#c2410c;
+    --panel:#12202e; --panel-fg:#f2f7fa; --num:#6fc3ff; --sym:#ffb35c;
+    --chip:#f1f5f8; --shadow:0 18px 45px rgba(18,38,56,.10),0 2px 8px rgba(18,38,56,.06);
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#0a1119; --card:#121e2a; --fg:#e8eff5; --mut:#8fa1b2; --line:#243544;
+    --accent:#14a58f; --accent-hover:#1ab79f; --accent-soft:#123b36;
+    --warn:#f59e0b; --bad:#f87171;
+    --panel:#060d15; --panel-fg:#eef6fb; --num:#6fc3ff; --sym:#ffb35c;
+    --chip:#1a2a3a; --shadow:0 18px 45px rgba(0,0,0,.38);
+  }}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.6 Inter,system-ui,-apple-system,"Segoe UI","PingFang SC","PingFang TC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  main{max-width:720px;margin:0 auto;padding:44px 20px 48px}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible,a:focus-visible{
+    outline:2px solid var(--accent);outline-offset:2px}
+
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{width:38px;height:38px;border-radius:11px;background:var(--accent);color:#fff;
+    display:grid;place-items:center;flex:none;box-shadow:0 6px 16px rgba(11,122,110,.26)}
+  .mark svg{width:20px;height:20px}
+  h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em;line-height:1.2}
+  .sub{font-size:13px;color:var(--mut);margin-top:2px}
+
+  .head-right{display:flex;align-items:center;gap:8px;flex:none}
+  .pill{font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-soft);
+    border-radius:999px;padding:5px 11px;white-space:nowrap}
+  .pill::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--accent);margin-right:6px;vertical-align:1px}
+  .lang-switch{display:inline-flex;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:2px;gap:1px}
+  .lang-btn{border:0;background:none;color:var(--mut);padding:3px 9px;border-radius:999px;
+    font-size:12px;font-weight:500;line-height:1.4;transition:color .12s,background .12s}
+  .lang-btn:hover{color:var(--fg)}
+  .lang-btn.on{background:var(--accent);color:#fff;font-weight:600}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;
+    box-shadow:var(--shadow);padding:22px}
+
+  #pw{display:block;width:100%;text-align:left;border:0;border-radius:14px;
+    background:var(--panel);color:var(--panel-fg);padding:22px 20px;
+    font:500 28px/1.45 ui-monospace,"SF Mono",Consolas,"Liberation Mono",monospace;
+    letter-spacing:.02em;word-break:break-all;min-height:3.1em;
+    transition:box-shadow .15s,transform .08s}
+  #pw:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+  #pw:active{transform:scale(.995)}
+  .n{color:var(--num)} .s{color:var(--sym)}
+
+  .bar{display:flex;gap:10px;align-items:center;margin:15px 0 4px;flex-wrap:wrap}
+  .btn{border-radius:999px;padding:9px 20px;font-weight:600;border:1px solid transparent;
+    transition:background .15s,border-color .15s,transform .08s}
+  .btn:active{transform:scale(.98)}
+  #copy{background:var(--accent);color:#fff;min-width:104px}
+  #copy:hover{background:var(--accent-hover)}
+  #copy.ok{background:var(--accent-hover)}
+  #regen{background:var(--card);color:var(--fg);border-color:var(--line)}
+  #regen:hover{border-color:var(--mut)}
+  .info{margin-left:auto;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+
+  .meter{height:5px;border-radius:99px;background:var(--chip);overflow:hidden;margin:12px 0 6px}
+  .meter i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);
+    transition:width .35s ease,background-color .25s ease}
+  .meter i.warn{background:var(--warn)}
+  .meter i.bad{background:var(--bad)}
+
+  dl{margin:8px 0 0}
+  .r{display:flex;gap:15px;padding:14px 0;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)}
+  dt{width:54px;font-size:13px;font-weight:600;color:var(--mut);flex:none}
+  dd{margin:0;display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;flex:1;min-width:0}
+
+  #presets{background:var(--chip);border-radius:11px;padding:4px;gap:2px;flex:none;
+    max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #presets::-webkit-scrollbar{display:none}
+  .tab{border:0;background:none;color:var(--mut);padding:6px 13px;border-radius:8px;
+    font-size:13.5px;white-space:nowrap;flex:none;transition:color .12s,background .12s}
+  .tab:hover{color:var(--fg)}
+  .tab.on{background:var(--card);color:var(--fg);font-weight:600;box-shadow:0 1px 4px rgba(18,38,56,.14)}
+
+  input[type=range]{flex:1;min-width:150px;accent-color:var(--accent);margin:0;height:24px;cursor:pointer}
+  #lenNum{width:64px;text-align:center;border:1px solid var(--line);border-radius:9px;
+    background:var(--chip);color:var(--fg);font:inherit;font-weight:600;font-variant-numeric:tabular-nums;
+    padding:6px 4px;-moz-appearance:textfield;appearance:textfield}
+  #lenNum::-webkit-inner-spin-button{display:none}
+
+  label{display:inline-flex;gap:7px;align-items:center;cursor:pointer;user-select:none;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13.5px;
+    transition:background .15s,border-color .15s}
+  label:hover{border-color:var(--mut)}
+  label:has(input:checked){background:var(--accent-soft);border-color:transparent;color:var(--fg);font-weight:600}
+  input[type=checkbox]{accent-color:var(--accent);margin:0;width:15px;height:15px}
+  #sym{width:13ch;border:1px solid var(--line);border-radius:9px;background:var(--chip);
+    color:var(--fg);font:13px ui-monospace,Consolas,monospace;padding:7px 10px}
+  #sym:focus,#lenNum:focus{background:var(--card);border-color:var(--accent)}
+  #sym:disabled{opacity:.4}
+
+  .alts-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:20px 0 8px}
+  h2{font-size:13px;font-weight:600;color:var(--mut);margin:0;letter-spacing:.03em}
+  .kbd-hint{font-size:12px;color:var(--mut)}
+  .kbd-hint code{background:var(--chip);padding:1px 5px;border-radius:4px;font:11.5px ui-monospace,Consolas,monospace}
+
+  .alt{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;
+    text-align:left;padding:10px 14px;margin-bottom:6px;
+    border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--fg);
+    transition:border-color .15s,background .15s}
+  .alt:last-child{margin-bottom:0}
+  .alt:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .alt-pw{font:15px/1.4 ui-monospace,"SF Mono",Consolas,monospace;word-break:break-all;min-width:0}
+  .alt-tag{font-size:12px;color:var(--mut);white-space:nowrap;flex:none}
+  .alt .n{color:#1d7fd1}.alt .s{color:#d97706}
+  @media (prefers-color-scheme:dark){.alt .n{color:var(--num)}.alt .s{color:var(--sym)}}
+  .alt.ok{border-color:var(--accent)}
+  .alt.ok .alt-tag{color:var(--accent);font-weight:600}
+
+  #err{display:none;color:var(--bad);margin-top:14px;font-weight:600}
+  footer{margin-top:18px;font-size:12.5px;color:var(--mut);text-align:center}
+  footer a{color:var(--mut)}
+  footer a:hover{color:var(--fg)}
+  footer code{font:12px ui-monospace,Consolas,monospace}
+
+  @media (max-width:560px){
+    main{padding:24px 14px 36px}
+    .card{padding:16px;border-radius:16px}
+    .pill,.kbd-hint{display:none}
+    #pw{font-size:20px;padding:18px 16px}
+    .r{flex-direction:column;align-items:stretch;gap:8px;padding:12px 0}
+    dt{width:auto}
+    #presets{width:100%}
+    .info{margin-left:0;width:100%}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3"/><path d="M16.5 6.5l3 3"/></svg></span>
+      <div><h1 id="tTitle">密码生成</h1><div class="sub" id="tSub">本地生成 · 不保存 · 不联网</div></div>
+    </div>
+    <div class="head-right">
+      <span class="pill" id="tOffline">离线可用</span>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="zh-Hans">简</button>
+        <button type="button" class="lang-btn" data-lang="zh-Hant">繁</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="card">
+    <button id="pw" type="button"></button>
+    <div class="bar">
+      <button class="btn" id="copy" type="button">复制密码</button>
+      <button class="btn" id="regen" type="button">换一个</button>
+      <span class="info" id="info"></span>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+
+    <dl>
+      <div class="r"><dt id="tPreset">预设</dt><dd id="presets" role="tablist">
+        <button class="tab" type="button" data-p="icloud">iCloud 式</button>
+        <button class="tab" type="button" data-p="mix16">16 位</button>
+        <button class="tab" type="button" data-p="mix20">20 位</button>
+        <button class="tab" type="button" data-p="alnum16">仅字母数字</button>
+        <button class="tab" type="button" data-p="pin6">PIN</button>
+      </dd></div>
+      <div class="r"><dt id="tLen">长度</dt><dd>
+        <input type="range" id="lenRange" min="4" max="64" value="20">
+        <input type="number" id="lenNum" min="4" max="64" value="20">
+      </dd></div>
+      <div class="r"><dt id="tChars">字符</dt><dd>
+        <label><input type="checkbox" id="cLower" checked>a-z</label>
+        <label><input type="checkbox" id="cUpper" checked>A-Z</label>
+        <label><input type="checkbox" id="cDigit" checked>0-9</label>
+        <label><input type="checkbox" id="cSym"><span id="tSym">符号</span></label>
+        <input type="text" id="sym" value="!@#$%^&*_-+=" spellcheck="false" autocomplete="off">
+      </dd></div>
+      <div class="r"><dt id="tRules">规则</dt><dd>
+        <label><input type="checkbox" id="cNoAmb" checked><span id="tNoAmb">去掉 0 O 1 l I</span></label>
+        <label><input type="checkbox" id="cEach" checked><span id="tEach">每类至少一个</span></label>
+      </dd></div>
+    </dl>
+
+    <div class="alts-head">
+      <h2 id="tAlts">备选</h2>
+      <span class="kbd-hint" id="tKbd"></span>
+    </div>
+    <div id="alts"></div>
+    <div id="err" role="alert"></div>
+  </section>
+
+  <footer>
+    <span id="tFootPre"></span><code>crypto.getRandomValues</code><span id="tFootMid"></span>
+    <a href="../" id="tAllTools">全部工具</a> · <a href="https://github.com/ma-wenqian/tools" target="_blank" rel="noopener" id="tSource">源码</a>
+  </footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  const I18N = {
+    'zh-Hans': {
+      title: '密码生成',
+      sub: '本地生成 · 不保存 · 不联网',
+      offline: '离线可用',
+      pwTitle: '点击复制密码',
+      copy: '复制密码',
+      copied: '已复制',
+      copyShort: '复制',
+      selectHint: '已选中，按 Ctrl+C',
+      regen: '换一个',
+      preset: '预设',
+      pIcloud: 'iCloud 式',
+      pMix16: '16 位',
+      pMix20: '20 位',
+      pAlnum16: '仅字母数字',
+      pPin6: 'PIN',
+      len: '长度',
+      chars: '字符',
+      sym: '符号',
+      symAria: '符号范围',
+      rules: '规则',
+      noAmb: '去掉 0 O 1 l I',
+      each: '每类至少一个',
+      alts: '备选',
+      kbd: '按 <code>R</code> 换一批 · <code>C</code> 复制',
+      footPre: '浏览器 ',
+      footMid: ' 本地生成，密码不保存，页面禁止一切外发请求。',
+      allTools: '全部工具',
+      source: '源码',
+      errCrypto: '浏览器不支持 crypto.getRandomValues，已拒绝生成。',
+      errEmpty: '至少要选一种字符。',
+      lenIcloud: '20 位 (6-6-6)',
+      lenUnit: n => n + ' 位',
+    },
+    'zh-Hant': {
+      title: '密碼產生器',
+      sub: '本機產生 · 不儲存 · 不連網',
+      offline: '離線可用',
+      pwTitle: '點擊複製密碼',
+      copy: '複製密碼',
+      copied: '已複製',
+      copyShort: '複製',
+      selectHint: '已選取，按 Ctrl+C',
+      regen: '換一個',
+      preset: '預設',
+      pIcloud: 'iCloud 式',
+      pMix16: '16 位',
+      pMix20: '20 位',
+      pAlnum16: '僅字母數字',
+      pPin6: 'PIN',
+      len: '長度',
+      chars: '字元',
+      sym: '符號',
+      symAria: '符號範圍',
+      rules: '規則',
+      noAmb: '排除 0 O 1 l I',
+      each: '每類至少一個',
+      alts: '備選',
+      kbd: '按 <code>R</code> 換一批 · <code>C</code> 複製',
+      footPre: '瀏覽器 ',
+      footMid: ' 本機產生，密碼不儲存，頁面禁止一切對外請求。',
+      allTools: '全部工具',
+      source: '原始碼',
+      errCrypto: '瀏覽器不支援 crypto.getRandomValues，已拒絕產生。',
+      errEmpty: '至少要選一種字元。',
+      lenIcloud: '20 位 (6-6-6)',
+      lenUnit: n => n + ' 位',
+    },
+    en: {
+      title: 'Password Generator',
+      sub: 'Local only · Not saved · Offline',
+      offline: 'Offline ready',
+      pwTitle: 'Click to copy password',
+      copy: 'Copy',
+      copied: 'Copied',
+      copyShort: 'Copy',
+      selectHint: 'Selected — press Ctrl+C',
+      regen: 'Regenerate',
+      preset: 'Preset',
+      pIcloud: 'iCloud',
+      pMix16: '16 chars',
+      pMix20: '20 chars',
+      pAlnum16: 'Letters & digits',
+      pPin6: 'PIN',
+      len: 'Length',
+      chars: 'Chars',
+      sym: 'Symbols',
+      symAria: 'Symbol set',
+      rules: 'Rules',
+      noAmb: 'Exclude 0 O 1 l I',
+      each: 'At least one of each',
+      alts: 'More options',
+      kbd: 'Press <code>R</code> to refresh · <code>C</code> to copy',
+      footPre: 'Generated locally via ',
+      footMid: '. Passwords are never saved; outbound requests are blocked. ',
+      allTools: 'All tools',
+      source: 'Source',
+      errCrypto: 'Web Crypto API (crypto.getRandomValues) is unavailable.',
+      errEmpty: 'Select at least one character type.',
+      lenIcloud: '20 chars (6-6-6)',
+      lenUnit: n => n + ' chars',
+    }
+  };
+
+  function detectLang() {
+    try {
+      const saved = localStorage.getItem('pw_lang');
+      if (saved && I18N[saved]) return saved;
+    } catch (e) {}
+    const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    for (const raw of list) {
+      const l = String(raw || '').toLowerCase();
+      if (l.startsWith('zh')) {
+        if (/tw|hk|mo|hant/.test(l)) return 'zh-Hant';
+        return 'zh-Hans';
+      }
+      if (l.startsWith('en')) return 'en';
+    }
+    return 'en';
+  }
+
+  let lang = detectLang();
+  const T = () => I18N[lang];
+  const errEl = $('err');
+
+  const DEF_SYM = '!@#$%^&*_-+=';
+  const AMB = new Set(['0','O','1','l','I']);
+  const LOW = 'abcdefghijklmnopqrstuvwxyz', UP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', DIG = '0123456789';
+  const PRESETS = {
+    icloud:  {ic:true,  len:20, l:1,u:1,d:1,s:0, amb:1, each:1},
+    mix16:   {ic:false, len:16, l:1,u:1,d:1,s:1, amb:1, each:1},
+    mix20:   {ic:false, len:20, l:1,u:1,d:1,s:1, amb:1, each:1},
+    alnum16: {ic:false, len:16, l:1,u:1,d:1,s:0, amb:1, each:1},
+    pin6:    {ic:false, len:6,  l:0,u:0,d:1,s:0, amb:0, each:0},
+  };
+  let preset = 'icloud', icloud = true, main = '', currentAlts = [], currentBits = 0, currentLen = 20, hasErrEmpty = false;
+  let timer = null;
+
+  const pwEl = $('pw'), copyEl = $('copy'), regenEl = $('regen'), info = $('info'), alts = $('alts'), meterFill = $('meterFill');
+  const range = $('lenRange'), num = $('lenNum'), sym = $('sym');
+  const cL = $('cLower'), cU = $('cUpper'), cD = $('cDigit'), cS = $('cSym'), cA = $('cNoAmb'), cE = $('cEach');
+  const tabs = [...document.querySelectorAll('[data-p]')];
+  const langBtns = [...document.querySelectorAll('[data-lang]')];
+
+  function renderInfo() {
+    const t = T();
+    const lenText = icloud ? t.lenIcloud : t.lenUnit(currentLen);
+    info.textContent = lenText + ' · ' + Math.round(currentBits) + ' bit';
+  }
+
+  function applyLang(next, save) {
+    if (!I18N[next]) return;
+    lang = next;
+    if (save) { try { localStorage.setItem('pw_lang', lang); } catch (e) {} }
+    const t = T();
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    $('tTitle').textContent = t.title;
+    $('tSub').textContent = t.sub;
+    $('tOffline').textContent = t.offline;
+    pwEl.title = t.pwTitle;
+    pwEl.setAttribute('aria-label', t.pwTitle);
+    if (!copyEl.classList.contains('ok')) copyEl.textContent = t.copy;
+    else copyEl.textContent = t.copied;
+    regenEl.textContent = t.regen;
+    $('tPreset').textContent = t.preset;
+    document.querySelector('[data-p="icloud"]').textContent = t.pIcloud;
+    document.querySelector('[data-p="mix16"]').textContent = t.pMix16;
+    document.querySelector('[data-p="mix20"]').textContent = t.pMix20;
+    document.querySelector('[data-p="alnum16"]').textContent = t.pAlnum16;
+    document.querySelector('[data-p="pin6"]').textContent = t.pPin6;
+    $('tLen').textContent = t.len;
+    $('tChars').textContent = t.chars;
+    $('tSym').textContent = t.sym;
+    sym.setAttribute('aria-label', t.symAria);
+    $('tRules').textContent = t.rules;
+    $('tNoAmb').textContent = t.noAmb;
+    $('tEach').textContent = t.each;
+    $('tAlts').textContent = t.alts;
+    $('tKbd').innerHTML = t.kbd;
+    $('tFootPre').textContent = t.footPre;
+    $('tFootMid').textContent = t.footMid;
+    $('tAllTools').textContent = t.allTools;
+    $('tSource').textContent = t.source;
+    langBtns.forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+
+    if (!window.crypto || !crypto.getRandomValues) {
+      errEl.textContent = t.errCrypto;
+      return;
+    }
+    if (hasErrEmpty) errEl.textContent = t.errEmpty;
+    if (main) renderInfo();
+    alts.querySelectorAll('.alt').forEach(b => {
+      const tag = b.querySelector('.alt-tag');
+      if (tag) tag.textContent = b.classList.contains('ok') ? t.copied : t.copyShort;
+    });
+  }
+
+  langBtns.forEach(b => b.onclick = () => applyLang(b.dataset.lang, true));
+
+  if (!window.crypto || !crypto.getRandomValues) {
+    applyLang(lang, false);
+    errEl.textContent = T().errCrypto;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  function randInt(max) {
+    if (max <= 1) return 0;
+    const lim = 0x100000000 - (0x100000000 % max), b = new Uint32Array(1);
+    let x;
+    do { crypto.getRandomValues(b); x = b[0]; } while (x >= lim);
+    return x % max;
+  }
+  const pick = s => s[randInt(s.length)];
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  const noAmb = (s, on) => on ? [...s].filter(c => !AMB.has(c)).join('') : s;
+  function cleanSyms(raw) {
+    const seen = new Set(); let o = '';
+    for (const ch of raw) { if (/[a-zA-Z0-9\s]/.test(ch) || seen.has(ch)) continue; seen.add(ch); o += ch; }
+    return o;
+  }
+
+  function countValid(sizes, n) {
+    const k = sizes.length, bn = BigInt(n); let tot = 0n;
+    for (let m = 1; m < (1 << k); m++) {
+      let sum = 0n, bits = 0;
+      for (let i = 0; i < k; i++) if (m & (1 << i)) { sum += BigInt(sizes[i]); bits++; }
+      const t = sum ** bn;
+      tot += ((k - bits) % 2 === 0) ? t : -t;
+    }
+    return tot;
+  }
+  function log2Big(b) {
+    if (b <= 0n) return 0;
+    const s = b.toString(2), h = s.slice(0, 52);
+    return (s.length - h.length) + Math.log2(parseInt(h, 2));
+  }
+
+  // iCloud 式: 6-6-6，16 个小写 + 1 个大写 + 1 个数字，位置随机
+  function genIcloud(amb) {
+    const c = [pick(noAmb(UP, amb)), pick(noAmb(DIG, amb))];
+    const L = noAmb(LOW, amb);
+    for (let i = 0; i < 16; i++) c.push(pick(L));
+    shuffle(c);
+    return c.slice(0, 6).join('') + '-' + c.slice(6, 12).join('') + '-' + c.slice(12).join('');
+  }
+  function bitsIcloud(amb) {
+    return Math.log2(18 * 17) + Math.log2(noAmb(UP, amb).length) + Math.log2(noAmb(DIG, amb).length)
+      + 16 * Math.log2(noAmb(LOW, amb).length);
+  }
+
+  function classes() {
+    const a = cA.checked, out = [];
+    if (cL.checked) out.push(noAmb(LOW, a));
+    if (cU.checked) out.push(noAmb(UP, a));
+    if (cD.checked) out.push(noAmb(DIG, a));
+    if (cS.checked) { const s = cleanSyms(sym.value); if (s) out.push(s); }
+    return out;
+  }
+  function genCustom(len, cls, each) {
+    const pool = cls.join('');
+    const enforce = each && cls.length > 1 && len >= cls.length;
+    const sets = cls.map(c => new Set(c));
+    for (let t = 0; t < 4096; t++) {
+      let o = '';
+      for (let i = 0; i < len; i++) o += pick(pool);
+      if (!enforce || sets.every(s => [...o].some(ch => s.has(ch)))) return o;
+    }
+    const a = cls.map(c => pick(c));
+    while (a.length < len) a.push(pick(pool));
+    return shuffle(a).join('');
+  }
+  function bitsCustom(len, cls, each) {
+    const sizes = cls.map(c => c.length), pool = sizes.reduce((a, b) => a + b, 0);
+    if (each && cls.length > 1 && len >= cls.length) return log2Big(countValid(sizes, len));
+    return len * Math.log2(pool);
+  }
+
+  function paint(el, pw) {
+    el.textContent = '';
+    for (const ch of pw) {
+      const s = document.createElement('span');
+      s.textContent = ch;
+      if (ch >= '0' && ch <= '9') s.className = 'n';
+      else if (!/[a-zA-Z]/.test(ch)) s.className = 's';
+      el.appendChild(s);
+    }
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
+  }
+  function selectAll(el) {
+    const r = document.createRange(); r.selectNodeContents(el);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  async function copyMain() {
+    if (!main) return;
+    clearTimeout(timer);
+    if (await copy(main)) { copyEl.textContent = T().copied; copyEl.classList.add('ok'); }
+    else { selectAll(pwEl); copyEl.textContent = T().selectHint; }
+    timer = setTimeout(() => { copyEl.textContent = T().copy; copyEl.classList.remove('ok'); }, 1500);
+  }
+
+  const clamp = v => { let n = parseInt(v, 10); if (isNaN(n)) n = 16; return Math.max(4, Math.min(64, n)); };
+
+  function generate() {
+    errEl.style.display = 'none';
+    hasErrEmpty = false;
+    tabs.forEach(t => t.classList.toggle('on', t.dataset.p === preset));
+    sym.disabled = !cS.checked;
+
+    const list = [];
+    if (icloud) {
+      for (let i = 0; i < 5; i++) list.push(genIcloud(cA.checked));
+      currentBits = bitsIcloud(cA.checked); currentLen = 20;
+    } else {
+      const len = clamp(num.value); range.value = num.value = len;
+      const cls = classes();
+      if (!cls.length) {
+        hasErrEmpty = true;
+        errEl.textContent = T().errEmpty;
+        errEl.style.display = 'block';
+        return;
+      }
+      for (let i = 0; i < 5; i++) list.push(genCustom(len, cls, cE.checked));
+      currentBits = bitsCustom(len, cls, cE.checked); currentLen = len;
+    }
+    main = list[0];
+    currentAlts = list.slice(1);
+    paint(pwEl, main);
+    renderInfo();
+    meterFill.style.width = Math.min(100, currentBits / 1.28) + '%';
+    meterFill.className = currentBits < 45 ? 'bad' : (currentBits < 70 ? 'warn' : '');
+    clearTimeout(timer); copyEl.textContent = T().copy; copyEl.classList.remove('ok');
+
+    alts.textContent = '';
+    currentAlts.forEach(pw => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'alt';
+      const code = document.createElement('span');
+      code.className = 'alt-pw'; paint(code, pw);
+      const tag = document.createElement('span');
+      tag.className = 'alt-tag'; tag.textContent = T().copyShort;
+      b.append(code, tag);
+      b.onclick = async () => {
+        if (await copy(pw)) {
+          b.classList.add('ok'); tag.textContent = T().copied;
+          setTimeout(() => { b.classList.remove('ok'); tag.textContent = T().copyShort; }, 1400);
+        } else {
+          selectAll(code); tag.textContent = 'Ctrl+C';
+        }
+      };
+      alts.appendChild(b);
+    });
+  }
+
+  function apply(name) {
+    const p = PRESETS[name];
+    preset = name; icloud = p.ic;
+    range.value = num.value = p.len;
+    cL.checked = !!p.l; cU.checked = !!p.u; cD.checked = !!p.d; cS.checked = !!p.s;
+    cA.checked = !!p.amb; cE.checked = !!p.each;
+    generate();
+  }
+  const custom = () => { icloud = false; preset = ''; };
+
+  tabs.forEach(t => t.onclick = () => apply(t.dataset.p));
+  range.oninput = () => { num.value = range.value; custom(); generate(); };
+  num.onchange = () => { num.value = clamp(num.value); range.value = num.value; custom(); generate(); };
+  [cL, cU, cD, cS].forEach(b => b.onchange = () => {
+    if (!cL.checked && !cU.checked && !cD.checked && !cS.checked) { b.checked = true; return; }
+    if (cS.checked && !cleanSyms(sym.value)) sym.value = DEF_SYM;
+    custom(); generate();
+  });
+  sym.oninput = () => { cS.checked = true; custom(); generate(); };
+  cA.onchange = () => { if (!icloud) preset = ''; generate(); };
+  cE.onchange = () => { custom(); generate(); };
+
+  copyEl.onclick = copyMain;
+  pwEl.onclick = copyMain;
+  regenEl.onclick = generate;
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = document.activeElement;
+    if (el && el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'r') { e.preventDefault(); generate(); }
+    else if (k === 'c' && !String(getSelection())) { e.preventDefault(); copyMain(); }
+  });
+
+  applyLang(lang, false);
+  apply('icloud');
+})();
+</script>
+</body>
+</html>
